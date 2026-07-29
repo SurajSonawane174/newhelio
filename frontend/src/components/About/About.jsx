@@ -13,11 +13,11 @@ import { LampContainer } from "./LampContainer";
 import StarsCanvas from "../Encryption/StarCanvas";
 import ExperienceTimeline from "./ExperienceTimeline";
 
-
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api/v1";
 
 const About = () => {
   const typedRef = useRef(null);
+  
   // State to hold your backend data with default fallbacks
   const [personalData, setPersonalData] = useState({
     name: "Pixel Sorcerer",
@@ -26,17 +26,14 @@ const About = () => {
     yearsOfExperience: 3
   });
 
-  // Fetch Personal Data from Backend (Moved outside to fix the nesting error)
+  // Fetch Personal Data from Backend
   useEffect(() => {
     const fetchPersonalData = async () => {
       try {
-        // 🚨 FIXED: Now uses the dynamic environment variable
         const response = await fetch(`${API_BASE}/personal`);
-        // const response = await fetch('/api/v1/personal');
 
         if (response.ok) {
           const data = await response.json();
-          // Update state only if data exists to avoid blank fields
           if (data) {
             setPersonalData({
               name: data.name || personalData.name,
@@ -52,7 +49,7 @@ const About = () => {
     };
 
     fetchPersonalData();
-  }, []); // Run once on mount
+  }, []); 
 
   useEffect(() => {
     const typedInstance = new Typed(typedRef.current, {
@@ -67,7 +64,7 @@ const About = () => {
       reset: true,
       distance: "150px",
       duration: 2000,
-      delay: 200,
+      delay: 100,
     });
 
     ScrollReveal().reveal(".reveal-left", { origin: "left" });
@@ -82,7 +79,7 @@ const About = () => {
     });
 
     ScrollReveal().reveal(".reveal-bottom-always", {
-      reset: false, // 👈 reset enabled for this one
+      reset: false,
       distance: "150px",
       duration: 2000,
       delay: 200,
@@ -90,7 +87,7 @@ const About = () => {
     });
 
     ScrollReveal().reveal(".reveal-right-always", {
-      reset: false, // 👈 reset enabled for this one
+      reset: false, 
       distance: "80px",
       duration: 2000,
       delay: 200,
@@ -101,7 +98,9 @@ const About = () => {
   }, []);
 
   return (
-    <div className="about min-h-screen flex flex-col items-center justify-center">
+    <div className="about min-h-screen flex flex-col items-center justify-center overflow-x-hidden w-full">
+      {/* overflow-x-hidden above fixes the horizontal white space scrolling bug */}
+      
       <div className="background">
         <StarsCanvas></StarsCanvas>
         <img
@@ -130,10 +129,13 @@ const About = () => {
 
         <img src="/backgrounds/stars.png" alt="stars" className="stars-image" />
       </div>
-      <div className="rob">
-        <Spotlight></Spotlight>
-        <Rob className="ROBOT"> </Rob>
-      </div>
+      
+{/* Added the ! modifier to force the display properties */}
+<div className="rob !hidden lg:!block">
+  <Spotlight></Spotlight>
+  <Rob className="ROBOT"> </Rob>
+</div>
+      
       <div className="intro-section">
         <div className="intro-content reveal-left">
           <span className="intro-greeting">Hello, it's me</span>
@@ -158,6 +160,7 @@ const About = () => {
           </div>
         </div>
       </div>
+      
       <div className="skill-container p-20">
         <ItemLayout
           className={
@@ -167,6 +170,7 @@ const About = () => {
           <SkillsSwiper></SkillsSwiper>
         </ItemLayout>
       </div>
+      
       <div className="lamp reveal-bottom">
         <div className="light-container">
           <div className="light active">
@@ -195,11 +199,9 @@ const About = () => {
               " col-span-full lg:col-span-8 row-span-2 flex-col items-start"
             }
           >
-            {/* Fetched Name */}
             <h2 className=" text-xl text-white md:text-2xl text-left w-full capitalize">
               {personalData.name}
             </h2>
-            {/* Fetched Bio */}
             <p className="font-light text-white text-xs sm:text-sm md:text-base whitespace-pre-wrap">
               {personalData.bio}
             </p>
@@ -208,7 +210,6 @@ const About = () => {
           <ItemLayout
             className={" col-span-full xs:col-span-6 lg:col-span-4 text-accent"}
           >
-            {/* Fetched Projects Count */}
             <p className="font-semibold text- w-full text-left text-2xl sm:text-5xl git-stat-text">
               {personalData.numberOfProjects}+{" "}
               <sub className="font-semibold text-white text-base">Projects</sub>
@@ -218,7 +219,6 @@ const About = () => {
           <ItemLayout
             className={"col-span-full xs:col-span-6 lg:col-span-4 text-accent"}
           >
-            {/* Fetched Experience Count */}
             <p className="git-stat-text font-semibold w-full text-left text-2xl sm:text-5xl">
               {personalData.yearsOfExperience}+{" "}
               <sub className="font-semibold text-white text-base">
