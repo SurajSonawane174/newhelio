@@ -4,6 +4,7 @@ import {
   Briefcase,
   User,
   Clock,
+  ShieldCheck,
   LogOut,
   Plus,
   Pencil,
@@ -15,13 +16,13 @@ import {
   Github,
   ExternalLink,
 } from "lucide-react";
+import VaultTab from "./VaultTab";
 
-// const API_BASE = "http://localhost:8080/api/v1";
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api/v1";
 
 const apiFetch = async (endpoint, options = {}) => {
   const res = await fetch(`${API_BASE}${endpoint}`, {
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     credentials: "include",
     ...options,
   });
@@ -30,7 +31,7 @@ const apiFetch = async (endpoint, options = {}) => {
     data = await res.json();
   } catch (_) {}
   if (!res.ok) {
-    throw new Error(data?.error || `Request failed (${res.status})`);
+    throw new Error(data?.error || data?.message || `Request failed (${res.status})`);
   }
   return data;
 };
@@ -64,11 +65,12 @@ const PrimaryButton = ({ children, onClick, type = "button", className = "", dis
   </button>
 );
 
-const GhostButton = ({ children, onClick, className = "" }) => (
+const GhostButton = ({ children, onClick, className = "", disabled = false }) => (
   <button
     type="button"
     onClick={onClick}
-    className={`flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#2a2a3d] border border-gray-600 text-gray-300 text-sm hover:bg-[#34344a] hover:text-white transition-all ${className}`}
+    disabled={disabled}
+    className={`flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#2a2a3d] border border-gray-600 text-gray-300 text-sm hover:bg-[#34344a] hover:text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
   >
     {children}
   </button>
@@ -157,7 +159,7 @@ const ProjectsTab = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [modalError, setModalError] = useState("");
-  const [editing, setEditing] = useState(null); // null = closed, "new" = creating, object = editing
+  const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyProject);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
@@ -519,10 +521,11 @@ const PersonalTab = () => {
 };
 
 /* ---------------------------------- Experience ---------------------------------- */
+
 const emptyExperience = {
   role: "",
   company: "",
-  companyLogo: "", // FIXED: Replaced '=' with ':'
+  companyLogo: "",
   startDate: "",
   endDate: "",
   isCurrent: false,
@@ -533,7 +536,7 @@ const emptyExperience = {
 const experienceToForm = (exp) => ({
   role: exp.role || "",
   company: exp.company || "",
-  companyLogo: exp.companyLogo || "", // ADDED: Map data from DB
+  companyLogo: exp.companyLogo || "",
   startDate: exp.startDate ? exp.startDate.slice(0, 10) : "",
   endDate: exp.endDate ? exp.endDate.slice(0, 10) : "",
   isCurrent: !!exp.isCurrent,
@@ -544,7 +547,7 @@ const experienceToForm = (exp) => ({
 const formToExperience = (f) => ({
   role: f.role,
   company: f.company,
-  companyLogo: f.companyLogo, // ADDED: Send data to DB
+  companyLogo: f.companyLogo,
   startDate: f.startDate,
   endDate: f.isCurrent ? null : f.endDate || null,
   isCurrent: f.isCurrent,
@@ -552,7 +555,8 @@ const formToExperience = (f) => ({
   technologiesUsed: f.technologiesUsed.split(",").map((s) => s.trim()).filter(Boolean),
 });
 
-const formatDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { year: "numeric", month: "short" }) : "Present");
+const formatDate = (d) =>
+  d ? new Date(d).toLocaleDateString(undefined, { year: "numeric", month: "short" }) : "Present";
 
 const ExperienceTab = () => {
   const [items, setItems] = useState([]);
@@ -655,7 +659,6 @@ const ExperienceTab = () => {
             <SectionCard key={exp._id}>
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-3">
-                  {/* Quick visual check to show the logo in the dashboard list if it exists */}
                   {exp.companyLogo && (
                     <img src={exp.companyLogo} alt="Logo" className="w-8 h-8 rounded-full bg-white/10 object-contain p-1" />
                   )}
@@ -717,8 +720,6 @@ const ExperienceTab = () => {
                   <input required className={inputClass} value={form.company} onChange={(e) => setForm((f) => ({ ...f, company: e.target.value }))} />
                 </Field>
               </div>
-              
-              {/* ADDED: The Input Field for the Logo */}
               <Field label="Company Logo URL (Optional)">
                 <input
                   type="text"
@@ -728,7 +729,6 @@ const ExperienceTab = () => {
                   onChange={(e) => setForm((f) => ({ ...f, companyLogo: e.target.value }))}
                 />
               </Field>
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Start Date">
                   <input required type="date" className={inputClass} value={form.startDate} onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))} />
@@ -783,13 +783,13 @@ const ExperienceTab = () => {
   );
 };
 
-// export default ExperienceTab;
 /* ---------------------------------- Dashboard ---------------------------------- */
 
 const TABS = [
   { id: "projects", label: "Projects", icon: Briefcase },
   { id: "personal", label: "Personal", icon: User },
   { id: "experience", label: "Experience", icon: Clock },
+  { id: "vault", label: "Vault", icon: ShieldCheck },
 ];
 
 const Dashboard = () => {
@@ -817,7 +817,7 @@ const Dashboard = () => {
               Dashboard
             </span>
           </h1>
-          <GhostButton onClick={handleLogout}>
+          <GhostButton onClick={handleLogout} disabled={loggingOut}>
             {loggingOut ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
             Logout
           </GhostButton>
@@ -852,6 +852,7 @@ const Dashboard = () => {
             {activeTab === "projects" && <ProjectsTab />}
             {activeTab === "personal" && <PersonalTab />}
             {activeTab === "experience" && <ExperienceTab />}
+            {activeTab === "vault" && <VaultTab />}
           </motion.div>
         </AnimatePresence>
       </div>
